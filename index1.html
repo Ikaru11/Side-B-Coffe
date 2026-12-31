@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIDE B, hidden gem</title>
+<meta name="description" content="Menu digital kafe SIDE B bertema hidden gem, dominan merah dan putih. Pengunjung membuka pintu, memilih kategori, dan menyusun pesanan dengan total harga.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --merah:#c9141b; --latar:#fff; --kartu:#fff; --teks:#2a0809; color-scheme:light;
+    box-sizing:border-box; padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); }
+  @media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --latar:#190607; --kartu:#2a0c0e; --teks:#fff2f2; color-scheme:dark; } }
+  :root[data-theme="dark"] { --latar:#190607; --kartu:#2a0c0e; --teks:#fff2f2; color-scheme:dark; }
+  * { box-sizing:border-box; margin:0; }
+  html { scroll-behavior:smooth; scroll-padding-top:5rem; }
+  body { background:var(--latar); color:var(--teks); font:1rem/1.55 "Bricolage Grotesque",sans-serif; }
+  .wadah { width:min(1100px,100% - 2rem); margin-inline:auto; }
+  button { font:700 1rem "Bricolage Grotesque",sans-serif; cursor:pointer; border:2px solid var(--merah); border-radius:99px; background:transparent; color:var(--merah); padding:.4rem 1.1rem; }
+  button:focus-visible, a:focus-visible { outline:3px solid #ffb3b6; outline-offset:2px; }
+  button[aria-pressed="true"] { background:var(--merah); color:#fff; }
+  nav { position:fixed; top:0; left:0; right:0; z-index:5; padding:calc(env(safe-area-inset-top,0px) + .8rem) 0 .8rem; color:#fff; transition:background .3s; }
+  nav.padat { background:var(--merah); box-shadow:0 4px 14px #0004; }
+  nav .wadah { display:flex; justify-content:space-between; align-items:center; position:relative; }
+  nav .logo { font-size:1.4rem; font-weight:800; }
+  nav a { color:#fff; text-decoration:none; margin-right:1rem; }
+  nav #lihat { color:#fff; border-color:#fff; }
+  .hero { min-height:75vh; display:grid; place-content:center; justify-items:center; text-align:center; gap:1rem; padding:6rem 1rem 3rem; color:#fff;
+    background:radial-gradient(circle at 50% 45%,#e8262d,#7d060b 75%); }
+  .hero button { color:#c9141b; background:#fff; border-color:#fff; }
+  h1 { font-size:clamp(3.5rem,15vw,7.5rem); line-height:1; }
+  .hero p { font-size:1.15rem; max-width:32rem; }
+  h2 { text-align:center; font-size:2.2rem; color:var(--merah); margin:3.5rem 0 1.2rem; }
+  .tab { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin-bottom:2rem; }
+  .daftar { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:1.5rem; }
+  .item { background:var(--kartu); border-radius:14px; overflow:hidden; box-shadow:0 8px 24px #5a000024; display:flex; flex-direction:column; }
+  .foto { height:180px; display:grid; place-items:center; font-size:4rem; background:linear-gradient(150deg,#e8262d,#8d080e); }
+  .isi { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.5rem; }
+  .isi p { flex:1; font-size:.92rem; opacity:.85; }
+  .bawah { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:1.1rem; color:var(--merah); }
+  .bawah button { width:2.4rem; height:2.4rem; padding:0; background:var(--merah); color:#fff; }
+  #keranjang { position:absolute; right:0; top:calc(100% + .8rem); width:min(330px,100%); max-height:70vh; overflow:auto; background:var(--kartu); color:var(--teks); border:2px solid var(--merah); border-radius:16px; padding:1.1rem; box-shadow:0 12px 32px #0005; }
+  #keranjang[hidden] { display:none; }
+  .baris { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin:.5rem 0; }
+  .baris button { padding:0 .6rem; }
+  footer { background:var(--merah); color:#fff; text-align:center; padding:2.5rem 1rem; margin-top:4rem; }
+  .sosial a { display:inline-block; margin:.8rem .3rem; padding:.4rem 1rem; border:2px solid #fff; border-radius:99px; color:#fff; text-decoration:none; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
+  dialog { margin:auto; width:min(480px,94%); max-height:88vh; overflow:auto; background:var(--kartu); color:var(--teks); border:2px solid var(--merah); border-radius:16px; padding:1.2rem; }
+  dialog::backdrop { background:#000a; }
+  dialog input, dialog select { width:100%; font:inherit; padding:.45rem .6rem; margin:.25rem 0; border:1px solid var(--merah); border-radius:8px; background:var(--latar); color:var(--teks); }
+  .edit { border-bottom:1px solid #c9141b55; padding:.6rem 0; }
+  #rahasiaAdmin { cursor:default; user-select:none; }
+  #admin { width:min(560px,100%); height:100%; max-height:100%; padding:0 1rem; }
+  #admin[open] { display:flex; flex-direction:column; }
+  .atas, .aksi { position:sticky; background:var(--kartu); padding:.7rem 0; z-index:1; }
+  .atas { top:0; display:flex; justify-content:space-between; align-items:center; }
+  .aksi { bottom:0; margin-top:auto; }
+  .aksi button { width:100%; background:var(--merah); color:#fff; padding:.7rem; }
+  .chip { display:flex; gap:.4rem; overflow-x:auto; padding:.6rem 0; flex-shrink:0; }
+  .chip button { white-space:nowrap; }
+  .edit { display:grid; grid-template-columns:96px 1fr; gap:.7rem; align-items:start; }
+  .gambar { height:96px; border-radius:10px; border:2px dashed var(--merah); display:grid; place-items:center; text-align:center; font-size:.8rem; cursor:pointer; background:center/cover; overflow:hidden; }
+  .gambar span { background:#c9141b; color:#fff; border-radius:8px; padding:.1rem .4rem; }
+  .gambar input { position:absolute; opacity:0; width:1px; height:1px; }
+  .gambar:focus-within { outline:3px solid #ffb3b6; }
+  .harga { display:flex; align-items:center; gap:.3rem; }
+  .harga button { width:2.4rem; padding:.35rem 0; flex-shrink:0; }
+  details { margin:1rem 0; }
+</style>
+</head>
+<body>
+<nav><div class="wadah">
+  <span class="logo">SIDE B</span>
+  <div><a href="#menu">Menu</a><a href="#kontak">Kontak</a><button id="lihat" aria-expanded="false" aria-controls="keranjang">🛒 <span id="jumlah">0</span></button></div>
+  <div id="keranjang" hidden>
+    <h3>Pesananmu</h3><div id="struk"></div><p><strong id="total"></strong></p>
+    <button id="pesan">Pesan via WhatsApp</button> <button id="hapus">Kosongkan</button>
+  </div>
+</div></nav>
+
+<header class="hero">
+  <h1>SIDE B</h1>
+  <p>Hidden gem buat kamu yang suka sisi lain kopi.</p>
+  <button id="pintu">Intip menu rahasia</button>
+  <p id="rahasia" hidden><strong>Mont Blanc Butterscotch</strong>, menu populer kami. Tanyakan harganya ke barista.</p>
+</header>
+
+<main class="wadah">
+  <section id="menu">
+    <h2>Menu Kami</h2>
+    <div class="tab" id="tab"></div>
+    <div class="daftar" id="daftar"></div>
+  </section>
+</main>
+
+<footer id="kontak"><h3 id="rahasiaAdmin">Mampir ke SIDE B</h3><p id="alamat">Alamat dan jam buka: isi di sini</p>
+  <p id="jam"></p>
+  <div id="peta" hidden><iframe title="Peta lokasi SIDE B" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:min(600px,100%);height:260px;border:0;border-radius:14px;margin-top:1rem"></iframe></div>
+  <p class="sosial"><a id="rute" target="_blank" rel="noopener" hidden>Buka di Google Maps</a><a href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/6281234567890" target="_blank" rel="noopener">WhatsApp</a></p></footer>
+
+<dialog id="login"><h3>Masuk admin</h3>
+  <input id="uid" placeholder="ID" autocomplete="username"><input id="sandi" type="password" placeholder="Password" autocomplete="current-password">
+  <p id="pesanLogin"></p><button id="masuk">Masuk</button> <button id="batal">Batal</button></dialog>
+
+<dialog id="admin">
+  <div class="atas"><h3>Atur menu</h3><button id="keluar">Tutup</button></div>
+  <div class="chip" id="aKat"></div>
+  <div id="aItem"></div>
+  <p><button id="tambah">+ Tambah menu</button></p>
+  <details id="info"><summary>Alamat, peta, dan WhatsApp</summary>
+    <label>Alamat<input id="aAlamat"></label>
+    <label>Jam buka<input id="aJam" placeholder="Setiap hari 09.00-22.00"></label>
+    <label>Titik Google Maps (nama tempat atau koordinat)<input id="aPeta" placeholder="-6.9175, 107.6191"></label>
+    <label>Nomor WhatsApp (format 62...)<input id="aWa" inputmode="numeric"></label>
+  </details>
+  <div class="aksi"><p id="status" role="status"></p><button id="simpan">Simpan perubahan</button></div>
+</dialog>
+
+<script>
+// Format: nama|harga (ribuan)|deskripsi
+let menu = {
+  "Signature": ["Praline Macchiato|25|Espresso creamy, rasa pecan, krim sea salt.", "Butter Side Salt|25|Espresso dengan butterscotch dan foam gurih.", "Kopi Susu Side B|20|Susu racikan dan gula aren."],
+  "Booster": ["Solstice Peach|25|Kopi hitam, peach, dan jeruk.", "Cranberry Acid Black|25|Kopi hitam, cranberry, kulit lemon.", "Yuzu Side Bliss|23|Cold brew dengan yuzu Jepang.", "Side Kick Black|18|Double espresso dan air mineral."],
+  "Coffee treat": ["Side Mocha|20|Espresso, susu, cokelat hitam.", "Tokyo Banana Coffee|23|Kopi creamy beraroma pisang."],
+  "Pourover": ["Single Origin|20|Biji pilihan, V60 atau Kalita."],
+  "Non kopi": ["Matcha Berry Field|25|Matcha di atas puree stroberi.", "Matcha Butter Salt|23|Matcha dengan krim sea salt.", "Matcha Side B|20|Matcha dan susu segar dingin.", "Dark Choco Side|20|Cokelat pekat dan susu.", "Milk Side Berry|18|Susu segar rasa apple berry.", "Vanilla Side Crumb|20|Susu vanila dan remah Oreo.", "Milk Tokyo Banana|23|Susu pisang dengan krim sea salt."],
+  "Makanan": ["Side Fries|15|Kentang goreng renyah.", "Roti Bakar|10|Dengan pilihan selai.", "Pisang Goreng|10|Renyah dan manis.", "Mie Goreng / Rebus|10|Mie favorit.", "Mie Double Portion|15|Porsi ganda.", "Rice Bowl|18|Saus BBQ atau blackpepper."],
+  "Tambahan": ["Oat Milk|10|Ganti susu.", "Soy Milk|7|Ganti susu.", "Extra Espresso Shot|10|Satu shot tambahan.", "Sea Salt Cream|7|Topping."]
+};
+// Foto asli: isi di sini, contoh "Side Mocha": "data:image/jpeg;base64,..."
+let foto = {};
+const ikon = { "Makanan": "🍟", "Non kopi": "🍵", "Tambahan": "➕" };
+const el = id => document.getElementById(id);
+const pesanan = {};
+
+const aman = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function tampil(kategori) {
+  el("tab").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.textContent === kategori));
+  const daftar = kategori === "Semua"
+    ? Object.entries(menu).flatMap(([k, isi]) => isi.map(baris => [k, baris]))
+    : menu[kategori].map(baris => [kategori, baris]);
+  el("daftar").innerHTML = "";
+  daftar.forEach(([k, baris], i) => {
+    const [nama, harga, ket] = baris.split("|").map(aman);
+    const url = foto[baris.split("|")[0]];
+    const gambar = url ? `<img src="${aman(url)}" alt="${nama}" style="width:100%;height:100%;object-fit:cover">` : (ikon[k] || "☕");
+    const kartu = document.createElement("article");
+    kartu.className = "item";
+    kartu.innerHTML = `<div class="foto">${gambar}</div><div class="isi"><h3>${nama}</h3><p>${ket}</p>
+      <div class="bawah"><span>Rp${harga}.000</span><button aria-label="Tambah ${nama}">+</button></div></div>`;
+    const tombol = kartu.querySelector("button");
+    tombol.onclick = () => {
+      pesanan[nama] ??= { n: 0, harga: +harga };
+      pesanan[nama].n++;
+      tombol.textContent = "✓";
+      setTimeout(() => tombol.textContent = "+", 700);
+      hitung();
+    };
+    el("daftar").append(kartu);
+  });
+}
+
+function hitung() {
+  const isi = Object.entries(pesanan);
+  el("jumlah").textContent = isi.reduce((s, [, p]) => s + p.n, 0);
+  const total = isi.reduce((s, [, p]) => s + p.n * p.harga, 0);
+  el("struk").textContent = isi.length ? "" : "Belum ada pesanan.";
+  isi.forEach(([nama, p]) => {
+    const b = document.createElement("div");
+    b.className = "baris";
+    b.innerHTML = `<span>${p.n}x ${nama}</span><button aria-label="Kurangi ${nama}">−</button>`;
+    b.querySelector("button").onclick = e => { e.stopPropagation(); if (--p.n < 1) delete pesanan[nama]; hitung(); };
+    el("struk").append(b);
+  });
+  el("total").textContent = total ? `Total Rp${total}.000` : "";
+}
+
+["Semua", ...Object.keys(menu)].forEach(k => {
+  const b = document.createElement("button");
+  b.textContent = k;
+  b.onclick = () => tampil(k);
+  el("tab").append(b);
+});
+el("pesan").onclick = () => {
+  const isi = Object.entries(pesanan).map(([nama, p]) => `${p.n}x ${nama}`).join("\n");
+  if (!isi) return;
+  window.open(`https://wa.me/${toko.wa}?text=` + encodeURIComponent(`Halo SIDE B, saya pesan:\n${isi}\n${el("total").textContent}`), "_blank");
+};
+const buka = v => { el("keranjang").hidden = !v; el("lihat").setAttribute("aria-expanded", v); };
+el("lihat").onclick = () => buka(el("keranjang").hidden);
+document.addEventListener("click", e => { if (!e.target.closest("#keranjang, #lihat, .item")) buka(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") buka(false); });
+el("hapus").onclick = () => { Object.keys(pesanan).forEach(k => delete pesanan[k]); hitung(); };
+const gulir = () => document.querySelector("nav").classList.toggle("padat", scrollY > 40);
+addEventListener("scroll", gulir); gulir();
+el("pintu").onclick = () => { el("rahasia").hidden = false; el("pintu").hidden = true; };
+hitung();
+tampil("Semua");
+
+// Pengaturan admin: ketuk tulisan "Mampir ke SIDE B" 5 kali
+const toko = { jam: "", peta: "", wa: "6281234567890", alamat: el("alamat").textContent };
+let draf, kat, ketuk = 0, jeda;
+
+function pakai(d) {
+  if (!d) return;
+  if (d.menu) menu = JSON.parse(d.menu);
+  if (d.foto) foto = JSON.parse(d.foto);
+  Object.assign(toko, { wa: d.wa || toko.wa, alamat: d.alamat || toko.alamat, jam: d.jam || "", peta: d.peta || "" });
+  el("jam").textContent = toko.jam;
+  const titik = toko.peta || (d.alamat ? toko.alamat : "");
+  el("peta").hidden = el("rute").hidden = !titik;
+  if (titik) {
+    const q = encodeURIComponent(titik);
+    el("peta").firstChild.src = `https://maps.google.com/maps?q=${q}&z=16&output=embed`;
+    el("rute").href = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  }
+  el("alamat").textContent = toko.alamat;
+  document.querySelector('.sosial a[href*="wa.me"]').href = "https://wa.me/" + toko.wa;
+  tampil("Semua");
+}
+
+fetch("data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(pakai).catch(() => {});
+
+let akun;
+async function api(isi) {
+  const r = await fetch("api/simpan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...akun, ...isi }) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).pesan || `Server error ${r.status}`);
+}
+const kirim = (path, isi) => api({ path, isi });
+const base64 = t => btoa(Array.from(new TextEncoder().encode(t), b => String.fromCharCode(b)).join(""));
+
+el("rahasiaAdmin").onclick = () => {
+  clearTimeout(jeda); jeda = setTimeout(() => ketuk = 0, 1500);
+  if (++ketuk === 5) { ketuk = 0; el("pesanLogin").textContent = ""; el("sandi").value = ""; el("login").showModal(); }
+};
+el("batal").onclick = () => el("login").close();
+el("masuk").onclick = async () => {
+  akun = { id: el("uid").value.trim(), sandi: el("sandi").value };
+  el("pesanLogin").textContent = "Memeriksa...";
+  try { await api({}); } catch (e) { return el("pesanLogin").textContent = e.message; }
+  el("login").close();
+  draf = Object.fromEntries(Object.entries(menu).map(([k, v]) => [k, v.map(b => { const i = b.split("|"); i[3] = foto[i[0]] || ""; return i; })]));
+  el("aAlamat").value = toko.alamat; el("aWa").value = toko.wa; el("status").textContent = "";
+  el("aJam").value = toko.jam; el("aPeta").value = toko.peta;
+  kat = Object.keys(draf)[0]; chip(); isiForm(); el("admin").showModal();
+};
+
+function chip() {
+  el("aKat").innerHTML = "";
+  Object.keys(draf).forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = k; b.setAttribute("aria-pressed", k === kat);
+    b.onclick = () => { kat = k; chip(); isiForm(); };
+    el("aKat").append(b);
+  });
+}
+
+// Foto diperkecil dulu supaya cepat dibuka pengunjung
+async function kecilkan(file, maks) {
+  const img = await createImageBitmap(file);
+  const r = Math.min(1, maks / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+async function pasangFoto(file, item) {
+  if (!file) return;
+  try {
+    item[3] = (await kecilkan(file, 800)).toDataURL("image/jpeg", .8);
+    el("status").textContent = "Foto siap. Tekan Simpan perubahan.";
+    isiForm();
+  } catch { el("status").textContent = "Foto tidak bisa dibaca. Coba JPG atau PNG."; }
+}
+
+function kotak(nilai, label, ubah) {
+  const x = document.createElement("input");
+  x.value = nilai ?? ""; x.placeholder = label; x.setAttribute("aria-label", label);
+  x.oninput = () => ubah(x.value.replaceAll("|", "/"));
+  return x;
+}
+
+function isiForm() {
+  el("aItem").innerHTML = "";
+  draf[kat].forEach((item, i) => {
+    const d = document.createElement("div"); d.className = "edit";
+    const g = document.createElement("label"); g.className = "gambar";
+    g.innerHTML = `<span>${item[3] ? "Ganti foto" : "+ Foto"}</span><input type="file" accept="image/*">`;
+    if (item[3]) g.style.backgroundImage = `url("${item[3]}")`;
+    g.querySelector("input").onchange = e => pasangFoto(e.target.files[0], item);
+
+    const k = document.createElement("div");
+    const harga = kotak(item[1], "Harga (ribuan)", v => item[1] = v);
+    harga.inputMode = "numeric";
+    const baris = document.createElement("div"); baris.className = "harga";
+    const tbl = (teks, n) => {
+      const b = document.createElement("button");
+      b.textContent = teks; b.setAttribute("aria-label", n > 0 ? "Naikkan harga" : "Turunkan harga");
+      b.onclick = () => harga.value = item[1] = Math.max(0, (parseInt(item[1]) || 0) + n);
+      return b;
+    };
+    baris.append("Rp", tbl("−", -1), harga, tbl("+", 1), ".000");
+
+    const hapus = document.createElement("button"); hapus.textContent = "Hapus";
+    hapus.onclick = () => {
+      if (hapus.textContent === "Hapus") return hapus.textContent = "Yakin hapus?";
+      draf[kat].splice(i, 1); isiForm();
+    };
+    k.append(kotak(item[0], "Nama menu", v => item[0] = v), baris, kotak(item[2], "Deskripsi", v => item[2] = v), hapus);
+    d.append(g, k); el("aItem").append(d);
+  });
+}
+el("tambah").onclick = () => { draf[kat].push(["", "", "", ""]); isiForm(); el("aItem").lastChild.querySelector("input[placeholder]").focus(); };
+el("keluar").onclick = () => el("admin").close();
+el("simpan").onclick = async () => {
+  el("simpan").disabled = true; el("status").textContent = "Menyimpan...";
+  try {
+    const semua = Object.values(draf).flat().filter(i => i[0].trim());
+    const pratinjau = Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]));
+    for (const [n, i] of semua.entries()) {
+      if (!i[3].startsWith("data:")) continue;
+      const path = `foto/${Date.now()}-${n}.jpg`;
+      await kirim(path, i[3].split(",")[1]);
+      i[3] = path;
+    }
+    const data = {
+      menu: JSON.stringify(Object.fromEntries(Object.entries(draf).map(([k, v]) => [k, v.filter(i => i[0].trim()).map(i => [i[0].trim(), parseInt(i[1]) || 0, i[2]].join("|"))]))),
+      foto: JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]))),
+      alamat: el("aAlamat").value.trim(),
+      wa: el("aWa").value.replace(/\D/g, ""),
+      jam: el("aJam").value.trim(),
+      peta: el("aPeta").value.trim()
+    };
+    await kirim("data.json", base64(JSON.stringify(data)));
+    pakai({ ...data, foto: JSON.stringify(pratinjau) });
+    el("status").textContent = "Tersimpan. Website berubah setelah Vercel selesai deploy, biasanya sekitar 1 menit.";
+  } catch (e) { el("status").textContent = `Gagal menyimpan: ${e.message}`; }
+  el("simpan").disabled = false;
+};
+</script>
+</body>
+</html>
