@@ -107,20 +107,19 @@
   <div class="chip" id="aKat"></div>
   <div id="aItem"></div>
   <p><button id="tambah">+ Tambah menu</button></p>
+  <label>Token GitHub (cukup sekali di HP ini)<input id="aToken" type="password" autocomplete="off" placeholder="github_pat_..."></label>
   <details id="info"><summary>Alamat, peta, dan WhatsApp</summary>
     <label>Alamat<input id="aAlamat"></label>
     <label>Jam buka<input id="aJam" placeholder="Setiap hari 09.00-22.00"></label>
     <label>Titik Google Maps (nama tempat atau koordinat)<input id="aPeta" placeholder="-6.9175, 107.6191"></label>
     <label>Nomor WhatsApp (format 62...)<input id="aWa" inputmode="numeric"></label>
   </details>
-  <div class="aksi"><p id="status" role="status"></p><button id="simpan">Unduh index.html baru</button></div>
+  <div class="aksi"><p id="status" role="status"></p><button id="simpan">Simpan perubahan</button></div>
 </dialog>
 
-<script type="application/json" id="data">{}</script>
 <script>
 // GANTI ID DAN PASSWORD DI SINI
 const ID_ADMIN = "admin", PW_ADMIN = "sideb123";
-const asli = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 // Format: nama|harga (ribuan)|deskripsi
 let menu = {
   "Signature": ["Praline Macchiato|25|Espresso creamy, rasa pecan, krim sea salt.", "Butter Side Salt|25|Espresso dengan butterscotch dan foam gurih.", "Kopi Susu Side B|20|Susu racikan dan gula aren."],
@@ -223,7 +222,28 @@ function pakai(d) {
   tampil("Semua");
 }
 
-pakai(JSON.parse(el("data").textContent).menu ? JSON.parse(el("data").textContent) : null);
+fetch("data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(pakai).catch(() => {});
+
+// Nama repo dibaca dari alamat GitHub Pages: namakamu.github.io/nama-repo
+const PEMILIK = location.hostname.split(".")[0];
+const REPO = location.pathname.split("/")[1] && !location.pathname.split("/")[1].endsWith(".html") ? location.pathname.split("/")[1] : location.hostname;
+let token = "";
+try { token = localStorage.getItem("token") || ""; } catch {}
+
+async function github(path, opsi = {}) {
+  const r = await fetch(`https://api.github.com/repos/${PEMILIK}/${REPO}/contents/${path}`, {
+    ...opsi, cache: "no-store",
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
+  });
+  if (r.status === 404 && !opsi.method) return null;
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+const kirim = async (path, isi) => {
+  const lama = await github(path);
+  return github(path, { method: "PUT", body: JSON.stringify({ message: "Ubah " + path + " dari admin", content: isi, sha: lama?.sha }) });
+};
+const base64 = t => btoa(Array.from(new TextEncoder().encode(t), b => String.fromCharCode(b)).join(""));
 
 el("rahasiaAdmin").onclick = () => {
   clearTimeout(jeda); jeda = setTimeout(() => ketuk = 0, 1500);
@@ -234,7 +254,8 @@ el("masuk").onclick = async () => {
   if (el("uid").value.trim() !== ID_ADMIN || el("sandi").value !== PW_ADMIN) return el("pesanLogin").textContent = "ID atau password salah.";
   el("login").close();
   draf = Object.fromEntries(Object.entries(menu).map(([k, v]) => [k, v.map(b => { const i = b.split("|"); i[3] = foto[i[0]] || ""; return i; })]));
-  el("aAlamat").value = toko.alamat; el("aWa").value = toko.wa; el("status").textContent = "";
+  el("aAlamat").value = toko.alamat; el("aWa").value = toko.wa; el("status").textContent = ""; el("aToken").value = token;
+ 
   el("aJam").value = toko.jam; el("aPeta").value = toko.peta;
   kat = Object.keys(draf)[0]; chip(); isiForm(); el("admin").showModal();
 };
@@ -263,7 +284,7 @@ async function pasangFoto(file, item) {
   if (!file) return;
   try {
     item[3] = (await kecilkan(file, 600)).toDataURL("image/jpeg", .75);
-    el("status").textContent = "Foto siap. Lalu unduh index.html baru.";
+    el("status").textContent = "Foto siap. Tekan Simpan perubahan.";
     isiForm();
   } catch { el("status").textContent = "Foto tidak bisa dibaca. Coba JPG atau PNG."; }
 }
@@ -307,21 +328,34 @@ function isiForm() {
 }
 el("tambah").onclick = () => { draf[kat].push(["", "", "", ""]); isiForm(); el("aItem").lastChild.querySelector("input[placeholder]").focus(); };
 el("keluar").onclick = () => el("admin").close();
-el("simpan").onclick = () => {
-  const semua = Object.values(draf).flat().filter(i => i[0].trim());
-  const data = {
-    menu: JSON.stringify(Object.fromEntries(Object.entries(draf).map(([k, v]) => [k, v.filter(i => i[0].trim()).map(i => [i[0].trim(), parseInt(i[1]) || 0, i[2]].join("|"))]))),
-    foto: JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]))),
-    alamat: el("aAlamat").value.trim(), jam: el("aJam").value.trim(), peta: el("aPeta").value.trim(),
-    wa: el("aWa").value.replace(/\D/g, "")
-  };
-  const isi = JSON.stringify(data).replace(/</g, "\\u003c");
-  const baru = asli.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/, (m, a, b) => a + isi + b);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([baru], { type: "text/html" }));
-  a.download = "index.html"; a.click();
-  pakai(data);
-  el("status").textContent = "index.html baru sudah diunduh. Upload ke GitHub untuk mengganti yang lama.";
+el("simpan").onclick = async () => {
+  token = el("aToken").value.trim().replace(/^Bearer\s+/i, "");
+  if (!token) return el("status").textContent = "Isi dulu token GitHub.";
+  if (!location.hostname.endsWith(".github.io")) return el("status").textContent = "Simpan hanya jalan di alamat github.io.";
+  el("simpan").disabled = true; el("status").textContent = "Menyimpan...";
+  try {
+    const semua = Object.values(draf).flat().filter(i => i[0].trim());
+    const pratinjau = JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]])));
+    for (const [n, i] of semua.entries()) {
+      if (!i[3].startsWith("data:")) continue;
+      const path = `foto/${Date.now()}-${n}.jpg`;
+      await kirim(path, i[3].split(",")[1]);
+      i[3] = path;
+    }
+    const data = {
+      menu: JSON.stringify(Object.fromEntries(Object.entries(draf).map(([k, v]) => [k, v.filter(i => i[0].trim()).map(i => [i[0].trim(), parseInt(i[1]) || 0, i[2]].join("|"))]))),
+      foto: JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]))),
+      alamat: el("aAlamat").value.trim(), jam: el("aJam").value.trim(), peta: el("aPeta").value.trim(),
+      wa: el("aWa").value.replace(/\D/g, "")
+    };
+    await kirim("data.json", base64(JSON.stringify(data)));
+    try { localStorage.setItem("token", token); } catch {}
+    pakai({ ...data, foto: pratinjau });
+    el("status").textContent = "Tersimpan. Website berubah dalam 1-2 menit.";
+  } catch (e) {
+    el("status").textContent = e.message === "401" ? "Token ditolak (401). Buat token baru lalu tempel lagi." : `Gagal menyimpan (${e.message}). Cek repo yang dipilih dan izin Contents: Read and write.`;
+  }
+  el("simpan").disabled = false;
 };
 </script>
 </body>
