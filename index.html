@@ -118,7 +118,8 @@
 </dialog>
 
 <script>
-// GANTI ID DAN PASSWORD DI SINI
+// GANTI NAMA REPO, ID, DAN PASSWORD DI SINI
+const REPO_GITHUB = "namakamu/nama-repo";
 const ID_ADMIN = "admin", PW_ADMIN = "sideb123";
 // Format: nama|harga (ribuan)|deskripsi
 let menu = {
@@ -224,14 +225,11 @@ function pakai(d) {
 
 fetch("data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(pakai).catch(() => {});
 
-// Nama repo dibaca dari alamat GitHub Pages: namakamu.github.io/nama-repo
-const PEMILIK = location.hostname.split(".")[0];
-const REPO = location.pathname.split("/")[1] && !location.pathname.split("/")[1].endsWith(".html") ? location.pathname.split("/")[1] : location.hostname;
 let token = "";
 try { token = localStorage.getItem("token") || ""; } catch {}
 
 async function github(path, opsi = {}) {
-  const r = await fetch(`https://api.github.com/repos/${PEMILIK}/${REPO}/contents/${path}`, {
+  const r = await fetch(`https://api.github.com/repos/${REPO_GITHUB}/contents/${path}`, {
     ...opsi, cache: "no-store",
     headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
   });
@@ -331,7 +329,7 @@ el("keluar").onclick = () => el("admin").close();
 el("simpan").onclick = async () => {
   token = el("aToken").value.trim().replace(/^Bearer\s+/i, "");
   if (!token) return el("status").textContent = "Isi dulu token GitHub.";
-  if (!location.hostname.endsWith(".github.io")) return el("status").textContent = "Simpan hanya jalan di alamat github.io.";
+  if (REPO_GITHUB === "namakamu/nama-repo") return el("status").textContent = "Isi dulu REPO_GITHUB di index.html.";
   el("simpan").disabled = true; el("status").textContent = "Menyimpan...";
   try {
     const semua = Object.values(draf).flat().filter(i => i[0].trim());
@@ -351,7 +349,7 @@ el("simpan").onclick = async () => {
     await kirim("data.json", base64(JSON.stringify(data)));
     try { localStorage.setItem("token", token); } catch {}
     pakai({ ...data, foto: pratinjau });
-    el("status").textContent = "Tersimpan. Website berubah dalam 1-2 menit.";
+    el("status").textContent = "Tersimpan. Website berubah setelah Vercel selesai deploy, sekitar 1-2 menit.";
   } catch (e) {
     el("status").textContent = e.message === "401" ? "Token ditolak (401). Buat token baru lalu tempel lagi." : `Gagal menyimpan (${e.message}). Cek repo yang dipilih dan izin Contents: Read and write.`;
   }
