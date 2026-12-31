@@ -2,7 +2,7 @@ export default async function handler(req, res) {
   const e = process.env;
   if (req.method !== "POST") return res.status(405).end();
   const { id, sandi, path, isi } = req.body || {};
-  if (!e.ADMIN_PASSWORD || id !== (e.ADMIN_ID || "admin") || sandi !== e.ADMIN_PASSWORD) {
+  if (!e.sideb123 || id !== (e.ADMIN_ID || "admin") || sandi !== e.sideb123) {
     await new Promise(r => setTimeout(r, 1500));
     return res.status(401).json({ pesan: "ID atau password salah." });
   }
