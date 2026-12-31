@@ -113,10 +113,14 @@
     <label>Titik Google Maps (nama tempat atau koordinat)<input id="aPeta" placeholder="-6.9175, 107.6191"></label>
     <label>Nomor WhatsApp (format 62...)<input id="aWa" inputmode="numeric"></label>
   </details>
-  <div class="aksi"><p id="status" role="status"></p><button id="simpan">Simpan perubahan</button></div>
+  <div class="aksi"><p id="status" role="status"></p><button id="simpan">Unduh index.html baru</button></div>
 </dialog>
 
+<script type="application/json" id="data">{}</script>
 <script>
+// GANTI ID DAN PASSWORD DI SINI
+const ID_ADMIN = "admin", PW_ADMIN = "sideb123";
+const asli = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 // Format: nama|harga (ribuan)|deskripsi
 let menu = {
   "Signature": ["Praline Macchiato|25|Espresso creamy, rasa pecan, krim sea salt.", "Butter Side Salt|25|Espresso dengan butterscotch dan foam gurih.", "Kopi Susu Side B|20|Susu racikan dan gula aren."],
@@ -219,15 +223,7 @@ function pakai(d) {
   tampil("Semua");
 }
 
-fetch("data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(pakai).catch(() => {});
-
-let akun;
-async function api(isi) {
-  const r = await fetch("api/simpan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...akun, ...isi }) });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).pesan || `Server error ${r.status}`);
-}
-const kirim = (path, isi) => api({ path, isi });
-const base64 = t => btoa(Array.from(new TextEncoder().encode(t), b => String.fromCharCode(b)).join(""));
+pakai(JSON.parse(el("data").textContent).menu ? JSON.parse(el("data").textContent) : null);
 
 el("rahasiaAdmin").onclick = () => {
   clearTimeout(jeda); jeda = setTimeout(() => ketuk = 0, 1500);
@@ -235,9 +231,7 @@ el("rahasiaAdmin").onclick = () => {
 };
 el("batal").onclick = () => el("login").close();
 el("masuk").onclick = async () => {
-  akun = { id: el("uid").value.trim(), sandi: el("sandi").value };
-  el("pesanLogin").textContent = "Memeriksa...";
-  try { await api({}); } catch (e) { return el("pesanLogin").textContent = e.message; }
+  if (el("uid").value.trim() !== ID_ADMIN || el("sandi").value !== PW_ADMIN) return el("pesanLogin").textContent = "ID atau password salah.";
   el("login").close();
   draf = Object.fromEntries(Object.entries(menu).map(([k, v]) => [k, v.map(b => { const i = b.split("|"); i[3] = foto[i[0]] || ""; return i; })]));
   el("aAlamat").value = toko.alamat; el("aWa").value = toko.wa; el("status").textContent = "";
@@ -268,8 +262,8 @@ async function kecilkan(file, maks) {
 async function pasangFoto(file, item) {
   if (!file) return;
   try {
-    item[3] = (await kecilkan(file, 800)).toDataURL("image/jpeg", .8);
-    el("status").textContent = "Foto siap. Tekan Simpan perubahan.";
+    item[3] = (await kecilkan(file, 600)).toDataURL("image/jpeg", .75);
+    el("status").textContent = "Foto siap. Lalu unduh index.html baru.";
     isiForm();
   } catch { el("status").textContent = "Foto tidak bisa dibaca. Coba JPG atau PNG."; }
 }
@@ -313,30 +307,21 @@ function isiForm() {
 }
 el("tambah").onclick = () => { draf[kat].push(["", "", "", ""]); isiForm(); el("aItem").lastChild.querySelector("input[placeholder]").focus(); };
 el("keluar").onclick = () => el("admin").close();
-el("simpan").onclick = async () => {
-  el("simpan").disabled = true; el("status").textContent = "Menyimpan...";
-  try {
-    const semua = Object.values(draf).flat().filter(i => i[0].trim());
-    const pratinjau = Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]));
-    for (const [n, i] of semua.entries()) {
-      if (!i[3].startsWith("data:")) continue;
-      const path = `foto/${Date.now()}-${n}.jpg`;
-      await kirim(path, i[3].split(",")[1]);
-      i[3] = path;
-    }
-    const data = {
-      menu: JSON.stringify(Object.fromEntries(Object.entries(draf).map(([k, v]) => [k, v.filter(i => i[0].trim()).map(i => [i[0].trim(), parseInt(i[1]) || 0, i[2]].join("|"))]))),
-      foto: JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]))),
-      alamat: el("aAlamat").value.trim(),
-      wa: el("aWa").value.replace(/\D/g, ""),
-      jam: el("aJam").value.trim(),
-      peta: el("aPeta").value.trim()
-    };
-    await kirim("data.json", base64(JSON.stringify(data)));
-    pakai({ ...data, foto: JSON.stringify(pratinjau) });
-    el("status").textContent = "Tersimpan. Website berubah setelah Vercel selesai deploy, biasanya sekitar 1 menit.";
-  } catch (e) { el("status").textContent = `Gagal menyimpan: ${e.message}`; }
-  el("simpan").disabled = false;
+el("simpan").onclick = () => {
+  const semua = Object.values(draf).flat().filter(i => i[0].trim());
+  const data = {
+    menu: JSON.stringify(Object.fromEntries(Object.entries(draf).map(([k, v]) => [k, v.filter(i => i[0].trim()).map(i => [i[0].trim(), parseInt(i[1]) || 0, i[2]].join("|"))]))),
+    foto: JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]))),
+    alamat: el("aAlamat").value.trim(), jam: el("aJam").value.trim(), peta: el("aPeta").value.trim(),
+    wa: el("aWa").value.replace(/\D/g, "")
+  };
+  const isi = JSON.stringify(data).replace(/</g, "\\u003c");
+  const baru = asli.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/, (m, a, b) => a + isi + b);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([baru], { type: "text/html" }));
+  a.download = "index.html"; a.click();
+  pakai(data);
+  el("status").textContent = "index.html baru sudah diunduh. Upload ke GitHub untuk mengganti yang lama.";
 };
 </script>
 </body>
