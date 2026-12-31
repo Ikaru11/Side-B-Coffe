@@ -108,10 +108,11 @@
   <div id="aItem"></div>
   <p><button id="tambah">+ Tambah menu</button></p>
   <label>Token GitHub (cukup sekali di HP ini)<input id="aToken" type="password" autocomplete="off" placeholder="github_pat_..."></label>
-  <details id="info"><summary>Alamat, peta, dan WhatsApp</summary>
+  <details id="info"><summary>Alamat, peta, Instagram, dan WhatsApp</summary>
     <label>Alamat<input id="aAlamat"></label>
     <label>Jam buka<input id="aJam" placeholder="Setiap hari 09.00-22.00"></label>
     <label>Titik Google Maps (nama tempat atau koordinat)<input id="aPeta" placeholder="-6.9175, 107.6191"></label>
+    <label>Instagram (username atau link profil)<input id="aIg" autocapitalize="off" placeholder="@sideb.coffee"></label>
     <label>Nomor WhatsApp (format 62...)<input id="aWa" inputmode="numeric"></label>
   </details>
   <div class="aksi"><p id="status" role="status"></p><button id="simpan">Simpan perubahan</button></div>
@@ -119,7 +120,7 @@
 
 <script>
 // GANTI NAMA REPO, ID, DAN PASSWORD DI SINI
-const REPO_GITHUB = "Ikaru11/Side-B-Coffe";
+const REPO_GITHUB = "namakamu/nama-repo";
 const ID_ADMIN = "admin", PW_ADMIN = "sideb123";
 // Format: nama|harga (ribuan)|deskripsi
 let menu = {
@@ -202,15 +203,16 @@ hitung();
 tampil("Semua");
 
 // Pengaturan admin: ketuk tulisan "Mampir ke SIDE B" 5 kali
-const toko = { jam: "", peta: "", wa: "6281234567890", alamat: el("alamat").textContent };
+const toko = { ig: "", jam: "", peta: "", wa: "6281234567890", alamat: el("alamat").textContent };
 let draf, kat, ketuk = 0, jeda;
 
 function pakai(d) {
   if (!d) return;
   if (d.menu) menu = JSON.parse(d.menu);
   if (d.foto) foto = JSON.parse(d.foto);
-  Object.assign(toko, { wa: d.wa || toko.wa, alamat: d.alamat || toko.alamat, jam: d.jam || "", peta: d.peta || "" });
+  Object.assign(toko, { wa: d.wa || toko.wa, alamat: d.alamat || toko.alamat, ig: d.ig || "", jam: d.jam || "", peta: d.peta || "" });
   el("jam").textContent = toko.jam;
+  document.querySelector('.sosial a[href*="instagram.com"]').href = "https://instagram.com/" + encodeURIComponent(toko.ig);
   const titik = toko.peta || (d.alamat ? toko.alamat : "");
   el("peta").hidden = el("rute").hidden = !titik;
   if (titik) {
@@ -254,7 +256,7 @@ el("masuk").onclick = async () => {
   draf = Object.fromEntries(Object.entries(menu).map(([k, v]) => [k, v.map(b => { const i = b.split("|"); i[3] = foto[i[0]] || ""; return i; })]));
   el("aAlamat").value = toko.alamat; el("aWa").value = toko.wa; el("status").textContent = ""; el("aToken").value = token;
  
-  el("aJam").value = toko.jam; el("aPeta").value = toko.peta;
+  el("aIg").value = toko.ig; el("aJam").value = toko.jam; el("aPeta").value = toko.peta;
   kat = Object.keys(draf)[0]; chip(); isiForm(); el("admin").showModal();
 };
 
@@ -343,6 +345,7 @@ el("simpan").onclick = async () => {
     const data = {
       menu: JSON.stringify(Object.fromEntries(Object.entries(draf).map(([k, v]) => [k, v.filter(i => i[0].trim()).map(i => [i[0].trim(), parseInt(i[1]) || 0, i[2]].join("|"))]))),
       foto: JSON.stringify(Object.fromEntries(semua.filter(i => i[3]).map(i => [i[0].trim(), i[3]]))),
+      ig: el("aIg").value.trim().replace(/^.*instagram\.com\/|^@|[/?].*$/g, ""),
       alamat: el("aAlamat").value.trim(), jam: el("aJam").value.trim(), peta: el("aPeta").value.trim(),
       wa: el("aWa").value.replace(/\D/g, "")
     };
